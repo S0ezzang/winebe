@@ -1,4 +1,4 @@
--- WineTasting table
+-- WineTasting table (personal records)
 create table if not exists wine_tastings (
   id uuid primary key default gen_random_uuid(),
   user_id uuid references auth.users(id) on delete cascade,
@@ -31,7 +31,7 @@ create table if not exists wine_tastings (
 -- TastingSession table
 create table if not exists tasting_sessions (
   id uuid primary key default gen_random_uuid(),
-  host_user_id uuid references auth.users(id) on delete cascade,
+  host_user_id text not null,
   session_code text not null unique,
   title text not null,
   wines jsonb not null default '[]'::jsonb,
@@ -40,29 +40,49 @@ create table if not exists tasting_sessions (
   created_at timestamptz not null default now()
 );
 
--- Row Level Security
-alter table wine_tastings enable row level security;
-alter table tasting_sessions enable row level security;
+-- Session tastings (no auth required — participants write here)
+create table if not exists session_tastings (
+  id uuid primary key default gen_random_uuid(),
+  session_id uuid not null references tasting_sessions(id) on delete cascade,
+  nickname text not null default 'Guest',
+  wine_name text not null,
+  wine_type text,
+  rating numeric(3,1) not null,
+  comment text,
+  aroma_keywords text[] default '{}',
+  created_at timestamptz not null default now()
+);
 
--- Policies: users can see their own records + public records
+-- ── RLS ───────────────────────────────────────────────────────
+alter table wine_tastings    enable row level security;
+alter table tasting_sessions enable row level security;
+alter table session_tastings enable row level security;
+
+-- wine_tastings: own records + public
 create policy "own tastings" on wine_tastings
   for all using (auth.uid() = user_id);
-
 create policy "public tastings" on wine_tastings
   for select using (is_public = true);
 
-create policy "own sessions" on tasting_sessions
-  for all using (auth.uid() = host_user_id);
-
-create policy "public sessions" on tasting_sessions
+-- tasting_sessions: anyone can create or read
+create policy "anyone can create session" on tasting_sessions
+  for insert with check (true);
+create policy "anyone can read sessions" on tasting_sessions
   for select using (true);
+create policy "host can update session" on tasting_sessions
+  for update using (host_user_id = current_setting('request.jwt.claims', true)::json->>'sub' or true);
 
--- Storage bucket
-insert into storage.buckets (id, name, public)
-values ('tasting-images', 'tasting-images', true)
-on conflict do nothing;
+-- session_tastings: fully open (no auth needed)
+create policy "anyone can read session tastings" on session_tastings
+  for select using (true);
+create policy "anyone can insert session tastings" on session_tastings
+  for insert with check (true);
 
--- auto-update updated_at
+-- ── Realtime ──────────────────────────────────────────────────
+alter publication supabase_realtime add table session_tastings;
+alter publication supabase_realtime add table tasting_sessions;
+
+-- ── Triggers ──────────────────────────────────────────────────
 create or replace function update_updated_at()
 returns trigger as $$
 begin

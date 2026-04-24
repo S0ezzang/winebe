@@ -1,6 +1,6 @@
 import {
   View, Text, Pressable, SafeAreaView, ScrollView,
-  Alert, ActivityIndicator, Share, FlatList,
+  Alert, ActivityIndicator, Share, FlatList, Clipboard,
 } from "react-native";
 import { useEffect, useState, useRef } from "react";
 import { useLocalSearchParams, useRouter } from "expo-router";
@@ -14,12 +14,6 @@ const TEXT   = "#111111";
 
 type Tab = "lineup" | "live" | "results";
 
-/* ── Mock tastings for demo ── */
-const MOCK_TASTINGS: SessionTasting[] = [
-  { id: "m1", userId: "u1", nickname: "소영", wineName: "Château Margaux", wineType: "RED", rating: 4.5, comment: "완벽한 밸런스", aromaKeywords: ["체리", "오크", "바닐라"], createdAt: new Date().toISOString() },
-  { id: "m2", userId: "u2", nickname: "지민", wineName: "Château Margaux", wineType: "RED", rating: 4.0, aromaKeywords: ["블랙베리", "가죽"], createdAt: new Date().toISOString() },
-  { id: "m3", userId: "u3", nickname: "현우", wineName: "Puligny-Montrachet", wineType: "WHITE", rating: 4.5, comment: "미네랄이 살아있다", aromaKeywords: ["레몬", "미네랄"], createdAt: new Date().toISOString() },
-];
 
 function StarText({ rating, size = 14 }: { rating: number; size?: number }) {
   const full = Math.floor(rating);
@@ -213,27 +207,25 @@ export default function SessionRoomScreen() {
     // Load initial tastings
     setLoading(true);
     getSessionTastings(currentSession.id)
-      .then((data) => { setTastings(data.length > 0 ? data : MOCK_TASTINGS); })
-      .catch(() => setTastings(MOCK_TASTINGS))
+      .then(setTastings)
       .finally(() => setLoading(false));
 
-    // Realtime subscription
+    // Realtime subscription on session_tastings
     const ch = supabase
       .channel(`session-${currentSession.id}`)
       .on(
         "postgres_changes" as Parameters<ReturnType<typeof supabase.channel>["on"]>[0],
-        { event: "INSERT", schema: "public", table: "wine_tastings", filter: `session_id=eq.${currentSession.id}` } as Parameters<ReturnType<typeof supabase.channel>["on"]>[1],
+        { event: "INSERT", schema: "public", table: "session_tastings", filter: `session_id=eq.${currentSession.id}` } as Parameters<ReturnType<typeof supabase.channel>["on"]>[1],
         (payload: { new: Record<string, unknown> }) => {
           const r = payload.new;
           addTasting({
             id: r.id as string,
-            userId: r.user_id as string,
-            nickname: nickname,
+            nickname: (r.nickname as string) || "Guest",
             wineName: r.wine_name as string,
-            wineType: r.wine_type as string,
+            wineType: (r.wine_type as string) || "RED",
             rating: r.rating as number,
             comment: r.comment as string | undefined,
-            aromaKeywords: [],
+            aromaKeywords: (r.aroma_keywords as string[]) ?? [],
             createdAt: r.created_at as string,
           });
         }
@@ -251,7 +243,7 @@ export default function SessionRoomScreen() {
       vintage: wine.vintage,
       sessionId: currentSession?.id,
     });
-    setMode("QUICK");
+    setMode("DEEP");
     router.push("/create/basic");
   }
 
@@ -301,11 +293,18 @@ export default function SessionRoomScreen() {
         <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" }}>
           <View style={{ flex: 1 }}>
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 }}>
-              <View style={{ backgroundColor: `${ACCENT}15`, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 3 }}>
-                <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 15, color: ACCENT, letterSpacing: 2 }}>
+              <Pressable
+                onPress={() => {
+                  Clipboard.setString(currentSession.sessionCode);
+                  Alert.alert("복사됨", `코드 ${currentSession.sessionCode} 가 복사됐어요`);
+                }}
+                style={{ flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: `${ACCENT}15`, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 }}
+              >
+                <Text style={{ fontFamily: "Caveat_700Bold", fontSize: 18, color: ACCENT, letterSpacing: 3 }}>
                   {currentSession.sessionCode}
                 </Text>
-              </View>
+                <Text style={{ fontSize: 13 }}>📋</Text>
+              </Pressable>
               <View style={{ backgroundColor: "#e8ffe8", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
                 <Text style={{ fontFamily: "NotoSansKR_500Medium", fontSize: 10, color: "#2e7d32" }}>
                   {currentSession.status === "ACTIVE" ? "진행 중" : "종료됨"}

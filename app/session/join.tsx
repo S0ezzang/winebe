@@ -19,23 +19,26 @@ export default function JoinSessionScreen() {
   const [loading, setLoading]   = useState(false);
 
   async function handleJoin() {
-    if (code.trim().length < 4) { Alert.alert("코드를 입력하세요"); return; }
+    const trimmedCode = code.trim().toUpperCase();
+    if (trimmedCode.length < 4) { Alert.alert("코드를 입력하세요"); return; }
     setLoading(true);
     try {
-      const session = await findSession(code.trim());
+      const session = await findSession(trimmedCode);
 
       if (!session) {
-        Alert.alert("세션을 찾을 수 없어요", "코드를 다시 확인해주세요.");
+        Alert.alert("세션을 찾을 수 없어요", `'${trimmedCode}' 코드를 확인해주세요.`);
         return;
       }
       if (session.status === "CLOSED") {
-        Alert.alert("종료된 시음회예요");
+        Alert.alert("종료된 시음회예요", "호스트에게 문의해주세요.");
         return;
       }
 
-      if (nickname.trim()) setNickname(nickname.trim());
+      setNickname(nickname.trim() || "Guest");
       setSession(session, false);
       router.replace(`/session/${session.id}`);
+    } catch (e) {
+      Alert.alert("연결 오류", "네트워크를 확인하고 다시 시도해주세요.\n" + String(e));
     } finally {
       setLoading(false);
     }

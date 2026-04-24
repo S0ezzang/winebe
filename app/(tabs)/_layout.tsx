@@ -2,9 +2,9 @@ import { Tabs } from "expo-router";
 import { View, Text } from "react-native";
 import Svg, { Rect, Path, Circle } from "react-native-svg";
 
-const ACCENT = "#c4495a";
-const BG     = "#0a0a0f";
-const T2     = "rgba(255,255,255,0.35)";
+const ACCENT = "#8b2635";
+const BG     = "#ffffff";
+const T2     = "#aaaaaa";
 
 function HomeIcon({ color }: { color: string }) {
   return (
@@ -65,7 +65,7 @@ export default function TabLayout() {
         headerShown: false,
         tabBarStyle: {
           backgroundColor: BG,
-          borderTopColor: "rgba(255,255,255,0.08)",
+          borderTopColor: "#eeeeee",
           borderTopWidth: 1,
           height: 64,
           paddingBottom: 6,

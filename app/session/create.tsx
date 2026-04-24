@@ -61,24 +61,14 @@ export default function CreateSessionScreen() {
       });
 
       if (!session) {
-        // Fallback: local mock session for demo without Supabase
-        const mockSession = {
-          id: `mock-${Date.now()}`,
-          hostUserId: userId ?? "host",
-          sessionCode: `SS${Math.random().toString(36).substring(2, 6).toUpperCase()}`,
-          title: title.trim(),
-          wines,
-          participantCount: 1,
-          status: "ACTIVE" as const,
-          createdAt: new Date().toISOString(),
-        };
-        setSession(mockSession, true);
-        router.replace(`/session/${mockSession.id}`);
+        Alert.alert("생성 실패", "Supabase 연결을 확인해주세요.\n(.env의 URL과 KEY를 확인하세요)");
         return;
       }
 
       setSession(session, true);
       router.replace(`/session/${session.id}`);
+    } catch (e) {
+      Alert.alert("연결 오류", "네트워크를 확인하고 다시 시도해주세요.\n" + String(e));
     } finally {
       setCreating(false);
     }

@@ -1,5 +1,5 @@
 import {
-  View, Text, Pressable, FlatList, TextInput,
+  View, Text, Pressable, FlatList, ScrollView, TextInput,
   Dimensions, Platform, Image,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -13,22 +13,22 @@ import { WineType, FONT_MAP } from "../../constants/types";
 import { STYLE_CONFIGS } from "../../constants/styleConfigs";
 
 /* ── Design tokens ── */
-const BG         = "#0a0a0f";
-const SURFACE    = "#14141c";
-const CARD_BORD  = "rgba(255,255,255,0.11)";
-const HIGHLIGHT  = "rgba(255,255,255,0.06)";
-const ACCENT     = "#c4495a";
-const ACCENT_DIM = "rgba(196,73,90,0.18)";
-const TEXT       = "#ffffff";
-const T2         = "rgba(255,255,255,0.55)";
-const T3         = "rgba(255,255,255,0.28)";
+const BG         = "#ffffff";
+const SURFACE    = "#f5f5f5";
+const CARD_BORD  = "rgba(0,0,0,0.08)";
+const HIGHLIGHT  = "rgba(0,0,0,0.03)";
+const ACCENT     = "#8b2635";
+const ACCENT_DIM = "rgba(139,38,53,0.08)";
+const TEXT       = "#111111";
+const T2         = "rgba(0,0,0,0.45)";
+const T3         = "rgba(0,0,0,0.28)";
 
 const TYPE_COLOR: Record<string, string> = {
-  RED:      "#e05068",
-  WHITE:    "#e8c040",
-  SPARKLING:"#88b8d8",
-  ROSE:     "#f07898",
-  DESSERT:  "#d09050",
+  RED:      "#c0303a",
+  WHITE:    "#a07810",
+  SPARKLING:"#3a70a0",
+  ROSE:     "#c04868",
+  DESSERT:  "#906020",
 };
 
 const { width } = Dimensions.get("window");
@@ -87,7 +87,7 @@ function GlassCard({ children, style }: { children: React.ReactNode; style?: obj
     return (
       <BlurView
         intensity={18}
-        tint="dark"
+        tint="light"
         style={[{
           borderRadius: 16,
           overflow: "hidden",
@@ -148,18 +148,18 @@ function MiniCard({ tasting }: { tasting: SavedTasting }) {
       borderWidth: 1,
       borderColor: CARD_BORD,
     }}>
-      {/* Photo or dark gradient background */}
+      {/* Photo or light gradient background */}
       {hasPhoto ? (
         <>
           <Image source={{ uri: tasting.photoUrl }} style={{ position: "absolute", width: CARD_W, height: CARD_H }} resizeMode="cover" />
           <LinearGradient
-            colors={["rgba(10,10,15,0.3)", "rgba(10,10,15,0.85)"]}
+            colors={["rgba(255,255,255,0.1)", "rgba(0,0,0,0.55)"]}
             style={{ position: "absolute", width: CARD_W, height: CARD_H }}
           />
         </>
       ) : (
         <LinearGradient
-          colors={[SURFACE, BG]}
+          colors={["#ffffff", "#f5f5f5"]}
           style={{ position: "absolute", width: CARD_W, height: CARD_H }}
         />
       )}
@@ -250,8 +250,8 @@ export default function LogScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: BG }} edges={["top"]}>
 
-      {/* Ambient glow behind header */}
-      <View style={{ position: "absolute", top: -60, left: width * 0.1, width: width * 0.8, height: 200, borderRadius: 100, backgroundColor: "rgba(196,73,90,0.08)" }} pointerEvents="none" />
+      {/* Ambient tint */}
+      <View style={{ position: "absolute", top: -40, left: width * 0.2, width: width * 0.6, height: 160, borderRadius: 100, backgroundColor: "rgba(139,38,53,0.05)" }} pointerEvents="none" />
 
       {/* ── Header ── */}
       <View style={{ paddingHorizontal: 20, paddingTop: 8, paddingBottom: 16 }}>
@@ -299,28 +299,29 @@ export default function LogScreen() {
       </View>
 
       {/* ── Filter chips ── */}
-      <FlatList
+      <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
-        data={FILTERS}
-        keyExtractor={(i) => i.id}
-        contentContainerStyle={{ paddingHorizontal: 20, gap: 8, marginBottom: 14 }}
-        renderItem={({ item }) => {
+        contentContainerStyle={{ paddingHorizontal: 20, gap: 8, alignItems: "center" }}
+        style={{ height: 200, marginBottom: 12 }}
+      >
+        {FILTERS.map((item) => {
           const active = activeFilter === item.id;
           const dotColor = item.id === "ALL" ? ACCENT : (TYPE_COLOR[item.id] ?? ACCENT);
           return (
             <Pressable
+              key={item.id}
               onPress={() => setActiveFilter(item.id)}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
                 gap: 6,
                 paddingHorizontal: 14,
-                paddingVertical: 7,
+                paddingVertical: 8,
                 borderRadius: 999,
                 borderWidth: 1,
                 borderColor: active ? ACCENT : CARD_BORD,
-                backgroundColor: active ? ACCENT_DIM : "rgba(255,255,255,0.04)",
+                backgroundColor: active ? ACCENT_DIM : "#f5f5f5",
               }}
             >
               {item.id !== "ALL" && (
@@ -331,8 +332,8 @@ export default function LogScreen() {
               </Text>
             </Pressable>
           );
-        }}
-      />
+        })}
+      </ScrollView>
 
       {/* ── Grid ── */}
       <FlatList

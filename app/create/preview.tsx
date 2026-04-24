@@ -8,7 +8,9 @@ import { useRouter } from "expo-router";
 import ViewShot from "react-native-view-shot";
 import * as MediaLibrary from "expo-media-library";
 import { useTastingStore } from "../../stores/tastingStore";
+import { useSessionStore } from "../../stores/sessionStore";
 import { saveTastingLocal } from "../../lib/storage";
+import { submitSessionTasting } from "../../lib/session";
 import { WineTasting, FONT_MAP, TEXT_PALETTE, BlockStyle } from "../../constants/types";
 import { STYLE_CONFIGS } from "../../constants/styleConfigs";
 import { selectTopAromaKeywords } from "../../lib/textGenerator";
@@ -344,10 +346,12 @@ function BlockToolbar({
 export default function PreviewScreen() {
   const router = useRouter();
   const { draft, updateDraft, setElementPosition, resetElementPositions, setBlockStyle, resetBlockStyles, resetDraft } = useTastingStore();
+  const { session, nickname } = useSessionStore();
   const viewShotRef = useRef<ViewShot>(null);
 
   const [selectedId, setSelectedId]   = useState<string | null>(null);
   const [saving, setSaving]           = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
   const [downloading, setDownloading] = useState(false);
 
   const handlePositionChange = useCallback((id: string, x: number, y: number) => {
@@ -386,14 +390,24 @@ export default function PreviewScreen() {
   }
 
   async function handleSave() {
+    if (saveSuccess) return;
     setSaving(true);
     try {
-      await saveTastingLocal(draft);
-      Alert.alert("저장 완료 🍷", "와인 카드가 저장됐어요!", [
-        { text: "홈으로", onPress: () => { resetDraft(); router.replace("/(tabs)"); } },
-      ]);
-    } catch { Alert.alert("오류", "저장 중 오류가 발생했어요."); }
-    finally { setSaving(false); }
+      const saved = await saveTastingLocal(draft);
+      updateDraft({ id: saved.id });
+      if (draft.sessionId && session?.id) {
+        await submitSessionTasting(session.id, nickname || "Guest", draft);
+      }
+      setSaveSuccess(true);
+      setTimeout(() => {
+        resetDraft();
+        router.replace("/(tabs)");
+      }, 1500);
+    } catch (e) {
+      Alert.alert("저장 오류", String(e));
+    } finally {
+      setSaving(false);
+    }
   }
 
   const currentBlockStyle = selectedId ? (draft.blockStyles?.[selectedId] ?? {}) : null;
@@ -402,6 +416,19 @@ export default function PreviewScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: BG_SCREEN }}>
+      {/* 저장 성공 배너 */}
+      {saveSuccess && (
+        <View style={{
+          position: "absolute", top: 0, left: 0, right: 0, zIndex: 999,
+          backgroundColor: ACCENT, paddingVertical: 14,
+          alignItems: "center", justifyContent: "center",
+        }}>
+          <Text style={{ color: "#fff", fontFamily: "NotoSansKR_500Medium", fontSize: 15 }}>
+            🍷 저장 완료! 홈으로 이동 중...
+          </Text>
+        </View>
+      )}
+
       {/* Dot texture */}
       <View style={{ position: "absolute", inset: 0 }} pointerEvents="none">
         <Svg width="100%" height="100%" style={{ opacity: 0.06 }}>
